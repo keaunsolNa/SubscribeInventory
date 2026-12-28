@@ -159,6 +159,26 @@ class AlertSubscriptionServiceTest {
 	}
 
 	@Test
+	void unsubscribeWithoutOwnerRejectsOwnedSubscription() {
+		when(subscriptionStore.list()).thenReturn(List.of(
+				new StoredSubscription("doc123", "enc", "h", "user-1", "")));
+
+		assertThatThrownBy(() -> service.unsubscribe("doc123", ""))
+				.isInstanceOf(IllegalArgumentException.class);
+		verify(subscriptionStore, never()).delete(anyString());
+	}
+
+	@Test
+	void unsubscribeWithoutOwnerRemovesOwnerlessSubscription() {
+		when(subscriptionStore.list()).thenReturn(List.of(
+				new StoredSubscription("doc123", "enc", "h", "", "")));
+
+		service.unsubscribe("doc123", null);
+
+		verify(subscriptionStore).delete("doc123");
+	}
+
+	@Test
 	void subscribeRejectsMissingKeys() {
 		assertThatThrownBy(() -> service.subscribe(new AlertSubscription(WEBHOOK, Map.of(), null), ""))
 				.isInstanceOf(IllegalArgumentException.class);

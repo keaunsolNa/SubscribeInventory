@@ -1,13 +1,18 @@
 package com.dashboard.subscription.web;
 
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.net.URI;
 import java.time.Instant;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -58,6 +63,29 @@ class AuthFilterGoogleModeTest {
 	void usageRequiresLogin() throws Exception {
 		mockMvc.perform(get("/api/usage"))
 				.andExpect(status().isUnauthorized());
+	}
+
+	/** Spellings the router resolves to /api/usage must not slip past the gate. */
+	@ParameterizedTest
+	@ValueSource(strings = {"/%61pi/usage", "/%61%70%69/usage", "/api;x/usage", "/api;x=1/usage",
+			"/api/%75sage", "/api/usage;x=1"})
+	void disguisedApiPathStillRequiresLogin(String path) throws Exception {
+		mockMvc.perform(get(URI.create(path)))
+				.andExpect(status().isUnauthorized());
+		verifyNoInteractions(cachedUsageService);
+	}
+
+	@Test
+	void disguisedUnsubscribeStillRequiresLogin() throws Exception {
+		mockMvc.perform(delete(URI.create("/%61pi/alerts/subscriptions/doc123")))
+				.andExpect(status().isUnauthorized());
+		verifyNoInteractions(alertSubscriptionService);
+	}
+
+	@Test
+	void healthStaysOpen() throws Exception {
+		mockMvc.perform(get("/api/health"))
+				.andExpect(status().isOk());
 	}
 
 	@Test

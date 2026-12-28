@@ -116,16 +116,12 @@ public class AlertSubscriptionService {
 	}
 
 	/**
-	 * Deletes the subscription. When an authenticated owner is present, only their own
-	 * subscription may be removed; legacy (ownerless) mode keeps the old direct delete.
+	 * Deletes the subscription if the caller owns it. A caller without an account (legacy mode)
+	 * may only remove ownerless subscriptions, never one that belongs to a signed-in user.
 	 */
 	public void unsubscribe(String subscriptionId, String ownerId) {
 		requireActive();
 		String owner = ownerId == null ? "" : ownerId;
-		if (owner.isEmpty()) {
-			subscriptionStore.delete(subscriptionId);
-			return;
-		}
 		boolean owned = subscriptionStore.list().stream()
 				.anyMatch(entry -> entry.id().equals(subscriptionId)
 						&& owner.equals(entry.ownerId()));
