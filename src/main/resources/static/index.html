@@ -11,7 +11,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SubscribeInventory">
 <meta property="og:title" content="SubscribeInventory — AI 구독 서비스 잔여 크레딧·사용량 대시보드">
-<meta property="og:description" content="10개 AI 서비스의 잔여 크레딧·할당량·월 사용액을 한눈에. 이번 달 지출 구성과 소진 전망까지. BYOK(키는 브라우저에만 저장) + Slack 잔여량 알림, 무료.">
+<meta property="og:description" content="9개 AI 서비스의 잔여 크레딧·할당량·월 사용액을 한눈에. 이번 달 지출 구성과 소진 전망까지. BYOK(키는 브라우저에만 저장) + Slack 잔여량 알림, 무료.">
 <meta property="og:url" content="https://subscribeinventory.web.app/">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:image" content="https://subscribeinventory.web.app/og.png">
@@ -35,7 +35,7 @@
 			"description": "AI 구독형 서비스(ElevenLabs, xAI Grok, OpenAI, Anthropic Claude, DeepSeek, OpenRouter, Stability AI, fal.ai)의 잔여 크레딧·할당량·이번 달 사용액을 한 화면에서 보여주고 Slack으로 잔여량 경고를 보내는 무료 대시보드.",
 			"offers": { "@type": "Offer", "price": "0", "priceCurrency": "KRW" },
 			"featureList": [
-				"10개 AI 서비스 잔여 크레딧·할당량·월 사용액 통합 조회",
+				"9개 AI 서비스 잔여 크레딧·할당량·월 사용액 통합 조회",
 				"BYOK — API 키는 브라우저 localStorage에만 저장, 서버 무저장",
 				"Slack 웹훅 잔여량 임계값 알림 (매시 자동 점검)",
 				"Google 계정 로그인, 다크·라이트 테마"
@@ -52,7 +52,7 @@
 				{
 					"@type": "Question",
 					"name": "어떤 AI 서비스를 지원하나요?",
-					"acceptedAnswer": { "@type": "Answer", "text": "ElevenLabs, xAI(Grok), OpenAI, Anthropic(Claude), DeepSeek, OpenRouter, Stability AI, fal.ai, Kimi(Moonshot), SiliconFlow — 총 10개 서비스의 잔여 크레딧 또는 사용액 조회를 지원합니다." }
+					"acceptedAnswer": { "@type": "Answer", "text": "ElevenLabs, xAI(Grok), OpenAI, Anthropic(Claude), DeepSeek, OpenRouter, Stability AI, fal.ai, Kimi(Moonshot) — 총 9개 서비스의 잔여 크레딧 또는 사용액 조회를 지원합니다. SiliconFlow는 잔액 조회 API가 종료되어 지원을 중단했습니다." }
 				},
 				{
 					"@type": "Question",
@@ -380,8 +380,9 @@
 			<label class="field"><span class="field-name">Kimi (Moonshot) API Key
 					<span class="key-help" data-tip="platform.kimi.ai에서 발급한 키를 넣으세요. .com에서 발급한 키는 호환되지 않아 401이 납니다." aria-label="platform.kimi.ai에서 발급한 키만 호환됩니다">?</span></span>
 				<input type="password" data-key="kimi.apiKey" placeholder="sk-..." autocomplete="off"></label>
-			<label class="field"><span class="field-name">SiliconFlow API Key
-					<span class="key-help" data-tip=".com 계정 키는 USD, .cn 계정 키는 CNY로 표시됩니다. 두 사이트는 계정·키가 분리되어 있습니다." aria-label=".com 계정은 USD, .cn 계정은 CNY로 표시됩니다">?</span></span>
+			<!-- Retired: shown only when this browser still holds a key, so it can be cleared. -->
+			<label class="field" data-retired-field="siliconflow" style="display:none"><span class="field-name">SiliconFlow API Key (지원 중단)
+					<span class="key-help" data-tip="잔액 조회 API가 종료되어 이 키는 더 이상 쓰이지 않습니다. 칸을 비우면 이 브라우저에서 지워지고, 다른 서비스의 추이 기록도 새로 시작됩니다." aria-label="이 키는 더 이상 쓰이지 않습니다. 칸을 비우면 지워지고 추이 기록이 새로 시작됩니다">?</span></span>
 				<input type="password" data-key="siliconflow.apiKey" placeholder="sk-..." autocomplete="off"></label>
 		</div>
 		<div class="keys-note">키는 이 브라우저(localStorage)에만 저장됩니다. 조회할 때마다 요청에 실려 백엔드가 각 서비스로
@@ -437,7 +438,8 @@
 			<div class="faq-item">
 				<h3>어떤 AI 서비스를 지원하나요?</h3>
 				<p>ElevenLabs, xAI(Grok), OpenAI, Anthropic(Claude), DeepSeek, OpenRouter, Stability AI,
-					fal.ai, Kimi(Moonshot), SiliconFlow — 총 10개 서비스의 잔여 크레딧 또는 사용액 조회를 지원합니다.</p>
+					fal.ai, Kimi(Moonshot) — 총 9개 서비스의 잔여 크레딧 또는 사용액 조회를 지원합니다.
+					SiliconFlow는 잔액 조회 API가 종료되어 지원을 중단했습니다.</p>
 			</div>
 			<div class="faq-item">
 				<h3>API 키는 안전하게 관리되나요?</h3>
@@ -530,6 +532,17 @@
 		}
 	}
 
+	// Services whose balance API is gone; the backend keeps them disabled and never calls them.
+	const RETIRED = {
+		siliconflow: "SiliconFlow가 잔액 조회 API를 종료해 지원을 중단했습니다. 잔액은 SiliconFlow 콘솔에서 확인하세요."
+	};
+
+	function hasStoredKey(id) {
+		return !!(state.keys[id] && state.keys[id].apiKey);
+	}
+
+	// A stored key for a RETIRED service is still sent on purpose: usage history is keyed by a digest
+	// of the whole key set, so dropping one entry here would orphan every other service's history.
 	// Returns { providerId: {apiKey, teamId} } with blank fields dropped, or null when no key is set.
 	function keysPayload() {
 		const payload = {};
@@ -628,6 +641,9 @@
 	}
 
 	function statusBadge(provider) {
+		if (RETIRED[provider.providerId] && provider.status === "DISABLED") {
+			return '<span class="badge neutral"><span class="bdot"></span>지원 중단</span>';
+		}
 		if (provider.status === "DISABLED") {
 			return '<span class="badge neutral"><span class="bdot"></span>미설정</span>';
 		}
@@ -773,7 +789,9 @@
 			+ 'value="' + (feeVal != null ? feeVal : "") + '" placeholder="0"></div>';
 
 		let bodyHtml = "";
-		if (disabled) {
+		if (disabled && RETIRED[provider.providerId]) {
+			bodyHtml = '<div class="muted-note" style="margin:6px 0 2px;">' + escapeHtml(RETIRED[provider.providerId]) + '</div>';
+		} else if (disabled) {
 			bodyHtml = '<div class="muted-note" style="margin:6px 0 2px;">API 키가 설정되지 않았습니다. 백엔드 환경변수에 키를 넣으면 실시간 값이 표시됩니다.</div>';
 		} else if (error) {
 			bodyHtml = '<div class="err-msg">' + escapeHtml(provider.message || "조회 실패") + '</div>';
@@ -824,6 +842,7 @@
 		let hasCost = false;
 		const balances = [];
 		let active = 0;
+		const supported = providers.filter(function (p) { return !RETIRED[p.providerId]; }).length;
 		let totalFee = 0;
 
 		providers.forEach(function (p) {
@@ -847,7 +866,7 @@
 			{ k: "이번 달 사용액 (누적)", v: hasCost ? money(totalCost, "USD") : "—", sub: "OpenAI + Anthropic" },
 			{ k: "잔여 선불 크레딧", html: balanceHtml, sub: "선불형 서비스별 잔액" },
 			{ k: "월 고정 구독료 합계", v: totalFee > 0 ? "₩" + numFmt.format(totalFee) : "—", sub: "백엔드 설정 + 수동 입력" },
-			{ k: "활성 서비스", v: active + " / " + providers.length, sub: "키 설정 완료 기준" }
+			{ k: "활성 서비스", v: active + " / " + supported, sub: "키 설정 완료 기준" }
 		];
 
 		document.getElementById("summary").innerHTML = tiles.map(function (t) {
@@ -1169,11 +1188,16 @@
 		updateTitle();
 		const providers = data.providers || [];
 		// Cards default to configured-only; the checkbox reveals DISABLED services so users can
-		// discover what else the dashboard supports.
+		// discover what else the dashboard supports. A retired service stays visible while its key is
+		// still stored, so the card explains itself instead of silently vanishing.
 		const visible = state.showDisabled
 			? providers
-			: providers.filter(function (p) { return p.status !== "DISABLED"; });
-		const hiddenCount = providers.length - visible.length;
+			: providers.filter(function (p) {
+				return p.status !== "DISABLED" || (RETIRED[p.providerId] && hasStoredKey(p.providerId));
+			});
+		const hiddenCount = providers.filter(function (p) {
+			return !RETIRED[p.providerId] && visible.indexOf(p) === -1;
+		}).length;
 		if (visible.length === 0) {
 			document.getElementById("cards").innerHTML =
 				'<div class="card disabled"><div class="muted-note" style="margin:6px 0;">'
@@ -1618,6 +1642,9 @@
 		state.accessToken = e.target.value.trim();
 		writeStorage();
 		load();
+	});
+	document.querySelectorAll("[data-retired-field]").forEach(function (field) {
+		if (hasStoredKey(field.getAttribute("data-retired-field"))) { field.style.display = ""; }
 	});
 	document.querySelectorAll("input[data-key]").forEach(function (input) {
 		const parts = input.getAttribute("data-key").split(".");

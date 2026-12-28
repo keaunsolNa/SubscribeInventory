@@ -79,7 +79,10 @@ dashboard:
       base-url: https://api.moonshot.ai
       api-key: ${KIMI_API_KEY:}
     siliconflow:
-      enabled: true
+      # Off since 2026-12: SiliconFlow retired /v1/user/info (410 on .com; .cn announced 2026-08-14)
+      # with no API-key replacement. Re-enable here, and drop it from RETIRED in index.html, once
+      # one ships.
+      enabled: false
       # The .cn and .com sites are separate accounts billing in different money; the provider reads
       # the currency off this host (.cn = CNY, anything else = USD) because the response omits it.
       base-url: https://api.siliconflow.com
