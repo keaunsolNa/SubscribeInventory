@@ -6,9 +6,11 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.http.server.PathContainer;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.ServletRequestPathUtils;
 
 import com.dashboard.subscription.config.AuthProperties;
 import com.dashboard.subscription.service.JwtService;
@@ -53,7 +55,7 @@ public class AuthFilter extends OncePerRequestFilter {
 
 	@Override
 	protected boolean shouldNotFilter(HttpServletRequest request) {
-		String uri = request.getRequestURI();
+		String uri = routedPath(request);
 		if (!uri.startsWith("/api/")) {
 			return true;
 		}
@@ -94,7 +96,7 @@ public class AuthFilter extends OncePerRequestFilter {
 		if (!StringUtils.hasText(accessToken)) {
 			return false;
 		}
-		String uri = request.getRequestURI();
+		String uri = routedPath(request);
 		if ("/api/alerts/check".equals(uri)) {
 			return accessToken.equals(request.getHeader(TOKEN_HEADER));
 		}
@@ -102,6 +104,21 @@ public class AuthFilter extends OncePerRequestFilter {
 			return accessToken.equals(request.getParameter("token"));
 		}
 		return false;
+	}
+
+	/**
+	 * The path as Spring MVC routes it: percent-decoded, matrix parameters dropped. The raw
+	 * {@code getRequestURI()} must not be used for access decisions — {@code /%61pi/usage} and
+	 * {@code /api;x/usage} reach the same controller while not starting with {@code /api/}.
+	 */
+	private static String routedPath(HttpServletRequest request) {
+		StringBuilder path = new StringBuilder();
+		for (PathContainer.Element element : ServletRequestPathUtils.parseAndCache(request)
+				.pathWithinApplication().elements()) {
+			path.append(element instanceof PathContainer.PathSegment segment
+					? segment.valueToMatch() : element.value());
+		}
+		return path.toString();
 	}
 
 	private JwtService.Verification bearerVerification(HttpServletRequest request) {
