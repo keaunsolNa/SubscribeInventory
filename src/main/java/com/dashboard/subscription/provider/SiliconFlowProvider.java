@@ -4,6 +4,7 @@ import java.net.URI;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
 import com.dashboard.subscription.config.ProviderProperties;
@@ -27,11 +28,17 @@ import com.fasterxml.jackson.databind.JsonNode;
  * taken from the configured host — the only signal that actually correlates. Getting this wrong
  * would be worse than leaving it blank: the dashboard sums USD spend, and a CNY figure quietly
  * added to that total would misstate it.
+ *
+ * <p>As of 2026-12 the global host answers this path with 410 Gone (code 20092) whatever the key, and
+ * SiliconFlow documents no API-key replacement. The call is kept so the card recovers if the
+ * endpoint returns, but a 410 is reported as a retirement rather than as a key problem.
  */
 @Component
 public class SiliconFlowProvider extends AbstractUsageProvider {
 
 	static final String PROVIDER_ID = "siliconflow";
+	static final String RETIRED_MESSAGE =
+			"SiliconFlow가 잔액 조회 API를 종료해 잔액을 불러올 수 없습니다. 키 문제가 아니며, 잔액은 SiliconFlow 콘솔에서 확인하세요.";
 	private static final String USER_INFO_PATH = "/v1/user/info";
 
 	public SiliconFlowProvider(ProviderProperties properties, RestClient.Builder restClientBuilder) {
@@ -61,6 +68,17 @@ public class SiliconFlowProvider extends AbstractUsageProvider {
 				.retrieve()
 				.body(JsonNode.class);
 		return parse(body, currencyFor(config.getBaseUrl()));
+	}
+
+	@Override
+	protected ProviderUsage error(Exception exception) {
+		if (exception instanceof HttpClientErrorException.Gone) {
+			return base()
+					.status(ProviderStatus.ERROR)
+					.message(RETIRED_MESSAGE)
+					.build();
+		}
+		return super.error(exception);
 	}
 
 	/** China host bills in CNY; every other host (including the global one) in USD. */

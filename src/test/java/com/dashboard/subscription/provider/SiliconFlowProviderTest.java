@@ -13,6 +13,7 @@ import org.springframework.web.client.RestClient;
 
 import com.dashboard.subscription.config.ProviderProperties;
 import com.dashboard.subscription.config.ProviderProperties.Config;
+import com.dashboard.subscription.domain.ApiCredentials;
 import com.dashboard.subscription.domain.MetricType;
 import com.dashboard.subscription.domain.ProviderStatus;
 import com.dashboard.subscription.domain.ProviderUsage;
@@ -126,9 +127,39 @@ class SiliconFlowProviderTest {
 		assertThat(usage.getMessage()).isNotBlank();
 	}
 
+	/** The global host retired this endpoint; the card must say so instead of dumping the raw 410 body. */
+	@Test
+	void retiredEndpointExplainsItself() {
+		server.enqueue(new MockResponse().setResponseCode(410)
+				.setBody("{\"code\":20092,\"message\":\"This endpoint is deprecated and is no longer available.\",\"data\":null}")
+				.addHeader("Content-Type", "application/json"));
+
+		ProviderUsage usage = provider("sk-sf", server.url("/").toString()).fetch();
+
+		assertThat(usage.getStatus()).isEqualTo(ProviderStatus.ERROR);
+		assertThat(usage.getMessage()).isEqualTo(SiliconFlowProvider.RETIRED_MESSAGE);
+		assertThat(usage.getRemaining()).isNull();
+	}
+
 	@Test
 	void disabledWithoutKey() {
 		ProviderUsage usage = provider("", server.url("/").toString()).fetch();
+
+		assertThat(usage.getStatus()).isEqualTo(ProviderStatus.DISABLED);
+		assertThat(server.getRequestCount()).isZero();
+	}
+
+	/** Browsers that still hold a key keep sending it; a switched-off provider must not relay it. */
+	@Test
+	void retiredProviderIgnoresRequestKey() {
+		Config config = new Config();
+		config.setEnabled(false);
+		config.setBaseUrl(server.url("/").toString());
+		ProviderProperties properties = new ProviderProperties();
+		properties.setProviders(Map.of(SiliconFlowProvider.PROVIDER_ID, config));
+
+		ProviderUsage usage = new SiliconFlowProvider(properties, RestClient.builder())
+				.fetch(new ApiCredentials("sk-sf", null));
 
 		assertThat(usage.getStatus()).isEqualTo(ProviderStatus.DISABLED);
 		assertThat(server.getRequestCount()).isZero();
